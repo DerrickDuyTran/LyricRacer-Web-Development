@@ -62,7 +62,7 @@ button:disabled {
   background: rgba(8, 9, 27, 0.9);
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 0.75rem;
   position: sticky;
   top: 0;
   z-index: 10;
@@ -94,6 +94,7 @@ button:disabled {
 #account {
   display: flex;
   align-items: center;
+  margin-left: auto;
   gap: 0.75rem;
   color: var(--muted);
   font-size: 0.9rem;
@@ -462,6 +463,12 @@ input:focus {
 @media (max-width: 560px) {
   .topbar {
     padding: 0.75rem 1rem;
+    flex-wrap: wrap;
+  }
+
+  .topbar .view-tabs {
+    order: 1;
+    width: 100%;
   }
 
   .page-shell {
@@ -481,4 +488,57 @@ input:focus {
   .stats {
     grid-template-columns: 1fr;
   }
+}
+.view-tabs {
+  display: flex;
+  gap: 0.65rem;
+}
+
+.view-tabs .secondary-button[aria-pressed="false"] {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+.view-tabs .secondary-button[aria-pressed="false"]:hover {
+  color: var(--text);
+}
+
+.view-tabs button[aria-pressed="true"] {
+  border-color: var(--primary-bright);
+  background: #2a2450;
+}
+
+.leaderboard-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.85rem;
+  margin-bottom: 1rem;
+}
+
+.leaderboard-search .field {
+  flex: 1 1 12rem;
+}
+
+#leaderboard-song:empty,
+#leaderboard-status:empty {
+  display: none;
+}
+
+#leaderboard-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+#leaderboard-table th,
+#leaderboard-table td {
+  padding: 0.65rem 0.5rem;
+  border-bottom: 1px solid #2b3152;
+}
+
+#leaderboard-table th:last-child,
+#leaderboard-table td:last-child {
+  text-align: right;
 }

@@ -13,12 +13,17 @@
     <span class="brand-mark">LR</span>
     <span>LyricRacer</span>
   </a>
+  <nav class="view-tabs" aria-label="LyricRacer views">
+    <button id="play-tab" class="secondary-button" type="button" aria-controls="play-view" aria-pressed="true">Play</button>
+    <button id="leaderboard-tab" class="secondary-button" type="button" aria-controls="leaderboard-view" aria-pressed="false">Leaderboard</button>
+  </nav>
   <div id="account">
     <button id="google-sign-in" type="button">Sign in with Google</button>
   </div>
 </header>
 
 <main class="page-shell">
+<div id="play-view">
   <section class="search-card" aria-labelledby="search-heading">
     <h2 id="search-heading">Find a song</h2>
     <div class="search-fields">
@@ -99,6 +104,27 @@
     <div id="audio-container">
         <div id="audio-player"></div>
     </div>
+  </section>
+
+</div>
+
+  <section id="leaderboard-view" class="search-card" aria-labelledby="leaderboard-heading" hidden>
+    <h2 id="leaderboard-heading">Song leaderboard</h2>
+    <form id="leaderboard-search" class="leaderboard-search">
+      <div class="field">
+        <label for="leaderboard-track">Song title</label>
+        <input id="leaderboard-track" type="text" placeholder="Enter a song title" required>
+      </div>
+      <button class="primary-button" type="submit">Find scores</button>
+    </form>
+    <p id="leaderboard-song"></p>
+    <p id="leaderboard-status" class="panel-hint" role="status">Search for a song to see its top scores.</p>
+    <table id="leaderboard-table" aria-labelledby="leaderboard-heading leaderboard-song" hidden>
+      <thead>
+        <tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">Score</th></tr>
+      </thead>
+      <tbody id="leaderboard-rows"></tbody>
+    </table>
   </section>
 </main>
 

@@ -14,6 +14,9 @@ let typingTimerId;
 let finalScore = 0;
 let track = "";
 let scoreSaved = false;
+let songRequest = 0;
+let leaderboardRequest = 0;
+let leaderboardSong = "";
 let socket;
 let lastSent = 0;
 let joined = false;
@@ -54,12 +57,52 @@ function resetScore() {
   updateScoreDisplay();
 }
 
+function loadLeaderboard(songTitle) {
+  leaderboardSong = songTitle;
+  let request = ++leaderboardRequest;
+  let rows = document.getElementById("leaderboard-rows");
+  let status = document.getElementById("leaderboard-status");
+  let table = document.getElementById("leaderboard-table");
+  let params = new URLSearchParams({track: songTitle});
+
+  document.getElementById("leaderboard-song").textContent = songTitle;
+  rows.textContent = "";
+  table.hidden = true;
+  status.textContent = "Loading scores...";
+
+  fetch("/api/leaderboard?" + params.toString()).then(response => {
+    if (!response.ok) {
+      throw new Error("Could not load leaderboard");
+    }
+    return response.json();
+  }).then(scores => {
+    if (request !== leaderboardRequest) {
+      return;
+    }
+    status.textContent = scores.length === 0 ? "No scores saved for this song yet." : "";
+
+    let rank = 0;
+    for (let entry of scores) {
+      let row = rows.insertRow();
+      row.insertCell().textContent = ++rank;
+      row.insertCell().textContent = entry.name;
+      row.insertCell().textContent = entry.score;
+    }
+    table.hidden = scores.length === 0;
+  }).catch(() => {
+    if (request === leaderboardRequest) {
+      status.textContent = "Could not load leaderboard.";
+    }
+  });
+}
+
 function saveScore() {
   if (scoreSaved) {
     return;
   }
 
   scoreSaved = true;
+  let songTitle = track;
 
   fetch("/api/scores", {
     method: "POST",
@@ -70,16 +113,24 @@ function saveScore() {
     })
   }).then(response => {
     return response.json().then(data => {
+      if (songTitle !== track) {
+        return;
+      }
       if (response.status === 200) {
         document.getElementById("message").textContent = "Score saved";
+        if (leaderboardSong.toLowerCase() === songTitle.toLowerCase()) {
+          loadLeaderboard(songTitle);
+        }
       } else {
         scoreSaved = false;
         document.getElementById("message").textContent = data.error;
       }
     });
-  }).catch(error => {
-    scoreSaved = false;
-    document.getElementById("message").textContent = "Could not save score";
+  }).catch(() => {
+    if (songTitle === track) {
+      scoreSaved = false;
+      document.getElementById("message").textContent = "Could not save score";
+    }
   });
 }
 
@@ -230,12 +281,16 @@ function loadSong(songTitle, artist) {
     return;
   }
 
-  track = songTitle;
+  let request = ++songRequest;
   let params = new URLSearchParams({track: songTitle, artist: artist});
 
   fetch("/api/lyrics?" + params.toString()).then(response => {
     return response.json().then(data => {
+      if (request !== songRequest) {
+        return;
+      }
       if (response.status === 200) {
+        track = songTitle.trim();
         document.getElementById("message").textContent = "Lyrics loaded";
         loadYouTubeVideo(track, artist);
         displayLyrics(data);
@@ -245,9 +300,11 @@ function loadSong(songTitle, artist) {
         document.getElementById("lyrics-section").hidden = true;
       }
     });
-  }).catch(error => {
-    clearInterval(timerId);
-    document.getElementById("message").textContent = "Could not load lyrics";
+  }).catch(() => {
+    if (request === songRequest) {
+      clearInterval(timerId);
+      document.getElementById("message").textContent = "Could not load lyrics";
+    }
   });
 }
 
@@ -255,6 +312,37 @@ document.getElementById("search").addEventListener("click", () => {
   let track = document.getElementById("track").value;
   let artist = document.getElementById("artist").value;
   loadSong(track, artist);
+});
+
+let playTab = document.getElementById("play-tab");
+let leaderboardTab = document.getElementById("leaderboard-tab");
+let leaderboardTrack = document.getElementById("leaderboard-track");
+
+function showLeaderboard(show) {
+  document.getElementById("play-view").hidden = show;
+  document.getElementById("leaderboard-view").hidden = !show;
+  playTab.setAttribute("aria-pressed", String(!show));
+  leaderboardTab.setAttribute("aria-pressed", String(show));
+}
+
+playTab.addEventListener("click", () => {
+  showLeaderboard(false);
+});
+
+leaderboardTab.addEventListener("click", () => {
+  showLeaderboard(true);
+  if (leaderboardSong === "" && track !== "") {
+    leaderboardTrack.value = track;
+    loadLeaderboard(track);
+  }
+});
+
+document.getElementById("leaderboard-search").addEventListener("submit", event => {
+  event.preventDefault();
+  let songTitle = leaderboardTrack.value.trim();
+  if (songTitle !== "") {
+    loadLeaderboard(songTitle);
+  }
 });
 
 function checkLoginStatus() {
