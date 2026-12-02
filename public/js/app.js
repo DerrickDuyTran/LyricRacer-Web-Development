@@ -14,6 +14,8 @@ let typingTimerId;
 let finalScore = 0;
 let track = "";
 let scoreSaved = false;
+let leaderboardSong = "";
+let leaderboardRequest = 0;
 let songEnded = false;
 let socket;
 let lastSent = 0;
@@ -98,12 +100,60 @@ function resetScore() {
   updateScoreDisplay();
 }
 
+function loadLeaderboard(songTitle) {
+  leaderboardSong = songTitle;
+  let request = ++leaderboardRequest;
+  let status = document.getElementById("leaderboard-status");
+  let table = document.getElementById("leaderboard-table");
+  let rows = document.getElementById("leaderboard-rows");
+  let params = new URLSearchParams({track: songTitle});
+
+  document.getElementById("leaderboard-song").textContent = songTitle;
+  table.hidden = true;
+  rows.textContent = "";
+  status.textContent = "Loading scores...";
+
+  fetch("/api/leaderboard?" + params.toString()).then(response => {
+    if (!response.ok) {
+      throw new Error("Could not load leaderboard");
+    }
+    return response.json();
+  }).then(scores => {
+    if (request !== leaderboardRequest) {
+      return;
+    }
+
+    status.textContent = scores.length === 0 ? "No scores saved for " + songTitle + " yet." : "";
+    let rank = 0;
+    for (let entry of scores) {
+      let row = rows.insertRow();
+      row.insertCell().textContent = ++rank;
+      row.insertCell().textContent = entry.name;
+      row.insertCell().textContent = entry.score;
+    }
+    table.hidden = scores.length === 0;
+  }).catch(() => {
+    if (request === leaderboardRequest) {
+      status.textContent = "Could not load leaderboard.";
+    }
+  });
+}
+
+document.getElementById("leaderboard-search").addEventListener("submit", event => {
+  event.preventDefault();
+  let songTitle = document.getElementById("leaderboard-track").value.trim();
+  if (songTitle !== "") {
+    loadLeaderboard(songTitle);
+  }
+});
+
 function saveScore() {
   if (scoreSaved) {
     return;
   }
 
   scoreSaved = true;
+  let songTitle = track;
 
   fetch("/api/scores", {
     method: "POST",
@@ -115,6 +165,9 @@ function saveScore() {
   }).then(response => {
     return response.json().then(data => {
       if (response.status === 200) {
+        if (leaderboardSong.toLowerCase() === songTitle.trim().toLowerCase()) {
+          loadLeaderboard(leaderboardSong);
+        }
         document.getElementById("results-message").textContent = "Score saved";
       } else {
         scoreSaved = false;
@@ -308,6 +361,7 @@ function loadSong(songTitle, artist, messageId) {
     return;
   }
 
+  let previousTrack = track;
   track = songTitle;
   message.textContent = "Loading lyrics...";
   let params = new URLSearchParams({track: songTitle, artist: artist});
@@ -315,9 +369,14 @@ function loadSong(songTitle, artist, messageId) {
   fetch("/api/lyrics?" + params.toString()).then(response => {
     return response.json().then(data => {
       if (response.status === 200) {
+        let showSongOnLeaderboard = leaderboardSong === "" || leaderboardSong.toLowerCase() === previousTrack.trim().toLowerCase();
         message.textContent = "";
         loadYouTubeVideo(track, artist);
         displayLyrics(data);
+        if (showSongOnLeaderboard) {
+          document.getElementById("leaderboard-track").value = songTitle.trim();
+          loadLeaderboard(songTitle.trim());
+        }
       } else {
         clearInterval(timerId);
         message.textContent = data.error;
@@ -668,6 +727,10 @@ function sendFinish() {
 
 document.getElementById("open-solo").addEventListener("click", openSongDialog);
 document.getElementById("open-join").addEventListener("click", openJoinDialog);
+document.getElementById("open-leaderboard").addEventListener("click", () => {
+  openDialog("leaderboard-dialog");
+  document.getElementById("leaderboard-track").focus();
+});
 document.getElementById("start-game").addEventListener("click", openSongDialog);
 document.getElementById("join").addEventListener("click", connect);
 
@@ -677,6 +740,10 @@ document.getElementById("song-close").addEventListener("click", () => {
 
 document.getElementById("join-close").addEventListener("click", () => {
   document.getElementById("join-dialog").close();
+});
+
+document.getElementById("leaderboard-close").addEventListener("click", () => {
+  document.getElementById("leaderboard-dialog").close();
 });
 
 document.getElementById("results-close").addEventListener("click", () => {
