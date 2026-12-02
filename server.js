@@ -9,20 +9,34 @@ const {Pool} = require("pg");
 const app = express();
 const WebSocket = require("ws");
 
-const port = 3000;
-const hostname = "localhost";
+const port = process.env.PORT || 3000;
+const isProduction = process.env.NODE_ENV === "production";
 
-let pool = new Pool({
-  user: process.env.PGUSER,
-  host: process.env.PGHOST,
-  database: process.env.PGDATABASE,
-  password: process.env.PGPASSWORD,
-  port: process.env.PGPORT
-});
+let pool;
+if (process.env.DATABASE_URL) {
+  pool = new Pool({
+    connectionString: process.env.DATABASE_URL,
+    ssl: {rejectUnauthorized: false}
+  });
+} else {
+  pool = new Pool({
+    user: process.env.PGUSER,
+    host: process.env.PGHOST,
+    database: process.env.PGDATABASE,
+    password: process.env.PGPASSWORD,
+    port: process.env.PGPORT
+  });
+}
 
-pool.connect().then(() => {
+pool.query("SELECT 1").then(() => {
   console.log("Connected to database");
+}).catch(error => {
+  console.log("Database connection error:", error.message);
 });
+
+if (isProduction) {
+  app.set("trust proxy", 1);
+}
 
 app.use(express.json());
 
@@ -33,7 +47,7 @@ app.use(session({
   cookie: {
     httpOnly: true,
     sameSite: "lax",
-    secure: false,
+    secure: isProduction,
     maxAge: 3600000
   }
 }));
@@ -212,8 +226,8 @@ app.get("/api/youtube", async (req, res) => {
   }
 });
 
-const server = app.listen(port, hostname, () => {
-  console.log(`Listening at: http://${hostname}:${port}`);
+const server = app.listen(port, () => {
+  console.log(`Listening on port ${port}`);
 });
 
 const wss = new WebSocket.Server({ server: server });
