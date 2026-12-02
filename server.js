@@ -79,6 +79,21 @@ app.get("/api/me", (req, res) => {
   }
 });
 
+app.get("/api/leaderboard", (req, res) => {
+  let track = req.query.track;
+  if (typeof track !== "string" || track.trim() === "") {
+    res.status(400).json({error: "Enter a song title"});
+    return;
+  }
+
+  pool.query("SELECT users.name, MAX(scores.score) AS score FROM scores JOIN users ON scores.user_id = users.google_id WHERE LOWER(TRIM(scores.song_title)) = LOWER(TRIM($1)) GROUP BY users.google_id, users.name ORDER BY score DESC, users.name, users.google_id LIMIT 10", [track]).then(result => {
+    res.json(result.rows);
+  }).catch(error => {
+    console.log("Database error:", error.message);
+    res.status(500).json({error: "Could not load leaderboard"});
+  });
+});
+
 app.post("/api/scores", (req, res) => {
   if (!req.user) {
     res.status(401).json({error: "Sign in to save scores"});

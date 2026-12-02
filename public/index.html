@@ -40,6 +40,13 @@
         <p class="panel-hint">Create a room, or join one with its 4-letter code. Up to 4 players.</p>
         <button id="open-join" class="primary-button" type="button">Join a room</button>
       </article>
+
+      <article class="search-card mode-card">
+        <p class="panel-label">Leaderboard</p>
+        <h2>Top song scores</h2>
+        <p class="panel-hint">Look up a song and see the best scores from up to 10 players.</p>
+        <button id="open-leaderboard" class="primary-button" type="button" aria-haspopup="dialog">View leaderboard</button>
+      </article>
     </div>
   </section>
 
@@ -165,6 +172,28 @@
     <button id="join" class="primary-button" type="button">Join</button>
   </div>
   <p id="join-message" class="status-message" role="status" aria-live="polite"></p>
+</dialog>
+
+<dialog id="leaderboard-dialog" class="modal" aria-labelledby="leaderboard-heading">
+  <div class="modal-heading">
+    <h2 id="leaderboard-heading">Song leaderboard</h2>
+    <button id="leaderboard-close" class="close-button" type="button" aria-label="Close">&times;</button>
+  </div>
+  <form id="leaderboard-search" class="leaderboard-search">
+    <div class="field">
+      <label for="leaderboard-track">Song title</label>
+      <input id="leaderboard-track" type="text" placeholder="Enter a song title" required>
+    </div>
+    <button class="primary-button" type="submit">Find scores</button>
+  </form>
+  <p id="leaderboard-status" class="status-message" role="status">Search for a song to see its top scores.</p>
+  <table id="leaderboard-table" hidden>
+    <caption id="leaderboard-song"></caption>
+    <thead>
+      <tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">Score</th></tr>
+    </thead>
+    <tbody id="leaderboard-rows"></tbody>
+  </table>
 </dialog>
 
 <dialog id="results-dialog" class="modal" aria-labelledby="results-heading">

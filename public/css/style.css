@@ -272,7 +272,7 @@ input:focus {
 
 .mode-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.25rem;
 }
 
@@ -296,6 +296,44 @@ input:focus {
 .mode-card .primary-button {
   margin-top: auto;
   align-self: flex-start;
+}
+
+.leaderboard-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.85rem;
+}
+
+.leaderboard-search .field {
+  flex: 1 1 12rem;
+}
+
+#leaderboard-status:empty {
+  display: none;
+}
+
+#leaderboard-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+#leaderboard-table caption {
+  padding: 1rem 0 0.4rem;
+  text-align: left;
+  font-weight: 700;
+}
+
+#leaderboard-table th,
+#leaderboard-table td {
+  padding: 0.65rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+#leaderboard-table th:last-child,
+#leaderboard-table td:last-child {
+  text-align: right;
 }
 
 .lobby-card {
