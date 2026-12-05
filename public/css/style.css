@@ -21,6 +21,21 @@
   display: none !important;
 }
 
+#race-countdown {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  background: rgba(8, 9, 27, 0.65);
+  color: white;
+  font-size: clamp(6rem, 22vw, 14rem);
+  font-weight: 800;
+  line-height: 1;
+  pointer-events: none;
+}
+
 #audio-container {
   position: absolute;
   top: 0;
@@ -594,6 +609,26 @@ input:focus {
 
 .modal .search-fields {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+#song-suggestion-status:empty,
+#song-suggestions:empty {
+  display: none;
+}
+
+#song-suggestions {
+  list-style: none;
+  padding: 0;
+  margin: 0.65rem 0 0;
+}
+
+#song-suggestions li + li {
+  margin-top: 0.35rem;
+}
+
+#song-suggestions button {
+  width: 100%;
+  text-align: left;
 }
 
 .modal-actions {

@@ -2,6 +2,8 @@ let lyrics = [];
 let lyricParagraphs = [];
 let seconds = 0;
 let timerId;
+const countdownSeconds = 3;
+let countdownTimerId;
 let currentIndex = -1;
 let currentText = "";
 let audioPlayer;
@@ -16,6 +18,11 @@ let track = "";
 let scoreSaved = false;
 let leaderboardSong = "";
 let leaderboardRequest = 0;
+let trackInput = document.getElementById("track");
+let artistInput = document.getElementById("artist");
+let songSuggestions = document.getElementById("song-suggestions");
+let suggestionStatus = document.getElementById("song-suggestion-status");
+let suggestionRequest = 0;
 let songEnded = false;
 let socket;
 let lastSent = 0;
@@ -337,12 +344,14 @@ function startTimer() {
   currentText = "";
   document.getElementById("timer").textContent = "0:00";
   document.getElementById("typing-input").value = "";
-  document.getElementById("typing-input").disabled = false;
+  document.getElementById("typing-input").disabled = true;
   document.getElementById("current-lyric").textContent = "Waiting for lyrics...";
 }
 
 function stopSong() {
   clearInterval(timerId);
+  clearInterval(countdownTimerId);
+  document.getElementById("race-countdown").hidden = true;
   clearInterval(typingTimerId);
   typingTimerId = undefined;
   destroyAudioPlayer();
@@ -412,15 +421,63 @@ function startRace(songTitle, artist) {
   });
 }
 
+function clearSongSuggestions() {
+  suggestionRequest++;
+  songSuggestions.textContent = "";
+  suggestionStatus.textContent = "";
+}
+
+function suggestSongs(track, artist) {
+  clearSongSuggestions();
+  track = track.trim();
+  if (track === "") {
+    return;
+  }
+
+  let request = suggestionRequest;
+  let params = new URLSearchParams({track: track, artist: artist.trim()});
+  fetch("/api/song-suggestions?" + params.toString()).then(response => {
+    if (response.ok) {
+      return response.json();
+    }
+  }).then(songs => {
+    if (!songs || request !== suggestionRequest) {
+      return;
+    }
+    if (songs.length === 0) {
+      suggestionStatus.textContent = "No matching songs.";
+      return;
+    }
+
+    for (let song of songs) {
+      let item = document.createElement("li");
+      let button = document.createElement("button");
+      button.type = "button";
+      button.className = "secondary-button";
+      button.textContent = song.trackName + " — " + song.artistName;
+      button.addEventListener("click", () => {
+        let track = song.trackName;
+        let artist = song.artistName;
+        trackInput.value = track;
+        artistInput.value = artist;
+        clearSongSuggestions();
+        document.getElementById("search").focus();
+        if (joined) {
+          startRace(track, artist);
+        } else {
+          loadSong(track, artist, "message");
+        }
+      });
+      item.append(button);
+      songSuggestions.append(item);
+    }
+  }).catch(() => {});
+}
+
 document.getElementById("search").addEventListener("click", () => {
   let track = document.getElementById("track").value;
   let artist = document.getElementById("artist").value;
-
-  if (joined) {
-    startRace(track, artist);
-  } else {
-    loadSong(track, artist, "message");
-  }
+  suggestSongs(track, artist);
 });
 
 function checkLoginStatus() {
@@ -479,15 +536,19 @@ function loadYouTubeVideo(track, artist) {
         audioPlayer = new YT.Player("audio-player", {
         videoId: data.audioVideoId,
         playerVars: {
-          autoplay: 1,
+          autoplay: 0,
         },
         events: {
           onReady: () => {
             audioPlayer.setPlaybackRate(playbackSpeeds[playbackSpeedIndex]);
-            audioPlayer.playVideo();
+            showCountdown(audioPlayer);
           },
           onStateChange: (event) => {
             if (event.data === YT.PlayerState.PLAYING) {
+              if (typingInput.disabled) {
+                typingInput.disabled = false;
+                typingInput.focus();
+              }
               document.getElementById("race-message").textContent = "";
               clearInterval(timerId);
               updateLyrics();
@@ -633,6 +694,25 @@ function renderRoom(room) {
 
   renderLanes("lobby-lanes", room);
   renderLanes("race-lanes", room);
+}
+
+function showCountdown(player) {
+  let overlay = document.getElementById("race-countdown");
+  let remaining = countdownSeconds;
+  clearInterval(countdownTimerId);
+  overlay.textContent = remaining;
+  overlay.hidden = false;
+
+  countdownTimerId = setInterval(() => {
+    remaining--;
+    if (remaining === 0) {
+      clearInterval(countdownTimerId);
+      overlay.hidden = true;
+      player.playVideo();
+    } else {
+      overlay.textContent = remaining;
+    }
+  }, 1000);
 }
 
 function connect() {
@@ -785,12 +865,14 @@ document.getElementById("leave-race").addEventListener("click", () => {
 });
 
 for (let id of ["track", "artist"]) {
+  document.getElementById(id).addEventListener("input", clearSongSuggestions);
   document.getElementById(id).addEventListener("keydown", event => {
     if (event.key === "Enter" && !document.getElementById("search").disabled) {
       document.getElementById("search").click();
     }
   });
 }
+document.getElementById("song-dialog").addEventListener("close", clearSongSuggestions);
 
 for (let id of ["player-name", "room-code"]) {
   document.getElementById(id).addEventListener("keydown", event => {

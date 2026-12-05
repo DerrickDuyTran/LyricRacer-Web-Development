@@ -19,6 +19,7 @@
 </header>
 
 <main class="page-shell">
+  <p id="race-countdown" role="status" hidden></p>
   <section id="home-view" class="view" aria-labelledby="home-heading">
     <div class="page-heading">
       <p class="eyebrow">Lyric typing game</p>
@@ -133,13 +134,16 @@
   <div class="search-fields">
     <div class="field">
       <label for="track">Song title</label>
-      <input id="track" type="text" name="track" placeholder="Enter a song title" autocomplete="off">
+      <input id="track" type="text" name="track" placeholder="Enter a song title" autocomplete="off" aria-describedby="song-search-hint">
     </div>
     <div class="field">
       <label for="artist">Artist <span>(optional)</span></label>
       <input id="artist" type="text" name="artist" placeholder="Enter an artist" autocomplete="off">
     </div>
   </div>
+  <p id="song-search-hint" class="status-message">Search for a song, then pick a result to start.</p>
+  <p id="song-suggestion-status" class="status-message" role="status"></p>
+  <ul id="song-suggestions" aria-label="Song suggestions"></ul>
   <div class="modal-actions">
     <div class="playback-controls">
       <span class="stat-label">Speed</span>

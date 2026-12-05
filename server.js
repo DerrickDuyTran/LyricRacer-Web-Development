@@ -151,6 +151,32 @@ app.get("/logout", (req, res, next) => {
 });
 
 
+app.get("/api/song-suggestions", (req, res) => {
+  let track = req.query.track;
+  if (typeof track !== "string" || track.trim() === "") {
+    res.json([]);
+    return;
+  }
+
+  let artist = typeof req.query.artist === "string" ? req.query.artist : "";
+  axios.get("https://itunes.apple.com/search", {
+    params: {
+      term: (track.trim() + " " + artist.trim()).trim(),
+      media: "music",
+      entity: "song",
+      limit: 10
+    }
+  }).then(response => {
+    let suggestions = [];
+    for (let song of response.data.results) {
+      suggestions.push({trackName: song.trackName, artistName: song.artistName});
+    }
+    res.json(suggestions);
+  }).catch(() => {
+    res.status(502).end();
+  });
+});
+
 app.get("/api/lyrics", (req, res) => {
   let track = req.query.track;
   let artist = req.query.artist;
