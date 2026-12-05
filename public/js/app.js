@@ -312,7 +312,6 @@ function displayLyrics(song) {
   showView("race");
   updateLeaveButton();
   document.getElementById("race-message").textContent = "Loading song audio...";
-  document.getElementById("typing-input").focus();
   startTimer();
 }
 
