@@ -400,7 +400,8 @@ function startRace(songTitle, artist) {
         socket.send(JSON.stringify({
           type: "start",
           track: songTitle,
-          artist: artist
+          artist: artist,
+          playbackSpeed: playbackSpeeds[playbackSpeedIndex]
         }));
       } else {
         message.textContent = data.error;
@@ -670,6 +671,11 @@ function connect() {
     } else if (msg.type === "start") {
       document.getElementById("track").value = msg.track;
       document.getElementById("artist").value = msg.artist;
+      let speedIndex = playbackSpeeds.indexOf(Number(msg.playbackSpeed));
+      if (speedIndex !== -1) {
+        playbackSpeedIndex = speedIndex;
+      }
+      updatePlaybackSpeed();
       loadSong(msg.track, msg.artist, "lobby-message");
     } else if (msg.type === "error") {
       if (joined) {

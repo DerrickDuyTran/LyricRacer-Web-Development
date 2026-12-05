@@ -232,6 +232,7 @@ const server = app.listen(port, () => {
 
 const wss = new WebSocket.Server({ server: server });
 let rooms = {};
+const playbackSpeeds = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
 
 function makeCode() {
   let letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -265,7 +266,8 @@ function sendRoom(room) {
       wpm: player.wpm,
       accuracy: player.accuracy,
       score: player.score,
-      finished: player.finished
+      finished: player.finished,
+      playbackSpeed: room.playbackSpeed
     });
   }
 
@@ -324,6 +326,13 @@ function startGame(ws, msg) {
   }
 
   let track = String(msg.track || "").trim();
+  let playbackSpeed = Number(msg.playbackSpeed);
+
+  if (!playbackSpeeds.includes(playbackSpeed)) {
+    playbackSpeed = 1.0;
+  }
+
+  room.playbackSpeed = playbackSpeed;
 
   if (track === "") {
     ws.send(JSON.stringify({type: "error", error: "Enter a song title before starting"}));
@@ -343,7 +352,8 @@ function startGame(ws, msg) {
     player.ws.send(JSON.stringify({
       type: "start",
       track: String(msg.track || "").substring(0, 100),
-      artist: String(msg.artist || "").substring(0, 100)
+      artist: String(msg.artist || "").substring(0, 100),
+      playbackSpeed: room.playbackSpeed
     }));
   }
   sendRoom(room);
