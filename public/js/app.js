@@ -756,6 +756,8 @@ function connect() {
       }
       updatePlaybackSpeed();
       loadSong(msg.track, msg.artist, "lobby-message");
+    } else if (msg.type === "chat") {
+      addChatMessages(msg);
     } else if (msg.type === "error") {
       if (joined) {
         document.getElementById("lobby-message").textContent = msg.error;
@@ -771,6 +773,7 @@ function connect() {
     socket = undefined;
     joined = false;
     document.getElementById("race-room").hidden = true;
+    document.getElementById("chat-messages".textContent) = "";
 
     if (wasJoined) {
       stopSong();
@@ -782,6 +785,27 @@ function connect() {
   socket.addEventListener("error", () => {
     document.getElementById("join-message").textContent = "Could not connect to the server";
   });
+}
+
+function addChatMessages(msg) {
+  let box = document.getElementById("chat-messages");
+  let line = document.createElement("div");
+  let name = document.createElement("strong");
+  let text = document.createElement("span");
+
+  name.textContent = msg.name + ": ";
+  text.textContent = msg.text;
+  line.append(name, text);
+
+  if (msg.name === document.getElementById("player-name").value.trim()) {
+    line.classList.add("you");
+  }
+  box.append(line);
+
+  while (box.children.length > 100) {
+    box.firstChild.remove();
+  }
+  box.scrollTop = box.scrollHeight;
 }
 
 function sendProgress(wpm, accuracy, finalScore) {
@@ -818,6 +842,18 @@ document.getElementById("open-leaderboard").addEventListener("click", () => {
 });
 document.getElementById("start-game").addEventListener("click", openSongDialog);
 document.getElementById("join").addEventListener("click", connect);
+
+document.getElementById("chat-form").addEventListener("submit", event => {
+  event.preventDefault();
+  let input = document.getElementById("chat-input");
+  let text = input.value.trim();
+
+  if (text === "" || !socket || socket.readyState !== WebSocket.OPEN) {
+    return;
+  }
+  socket.send(JSON.stringify({type: "chat", text: text}));
+  input.value = "";
+});
 
 document.getElementById("song-close").addEventListener("click", () => {
   document.getElementById("song-dialog").close();

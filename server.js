@@ -413,6 +413,32 @@ function checkFinished(room) {
   room.status = "finished";
 }
 
+function sendChat(ws, msg) {
+  let room = ws.room;
+  let text = String(msg.text || "").trim().substring(0, 200);
+  let now = Date.now();
+
+  if (text === "") {
+    return;
+  }
+  if (ws.lastChat && now - ws.lastChat < 500) {
+    return;
+  }
+  ws.lastChat = now;
+
+  let data = JSON.stringify({
+    type: "chat",
+    name: ws.player.name,
+    text: text
+  });
+
+  for (let player of room.players) {
+    if (player.ws.readyState === WebSocket.OPEN) {
+      player.ws.send(data);
+    }
+  }
+}
+
 wss.on("connection", ws => {
   ws.on("message", data => {
     let msg;
@@ -434,6 +460,8 @@ wss.on("connection", ws => {
       ws.player.progress = 1;
       checkFinished(ws.room);
       sendRoom(ws.room);
+    } else if (msg.type === "chat" && ws.room) {
+      sendChat(ws, msg);
     }
   });
 

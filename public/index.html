@@ -62,6 +62,16 @@
       </div>
       <p id="room-info" role="status" aria-live="polite"></p>
       <div id="lobby-lanes" class="lanes"></div>
+
+      <div class="chat">
+        <p class="panel-label">Chat</p>
+        <div id="chat-messages" class="chat-messages" aria-live="polite"></div>
+        <form id="chat-form" class="chat-form">
+          <input id="chat-input" type="text" maxlength="200" placeholder="Chat or suggest a song..." autocomplete="off">
+          <button class="secondary-button" type="submit">Send</button>
+        </form>
+      </div>
+
       <div class="lobby-actions">
         <div class="playback-controls">
           <span class="stat-label">Speed</span>
