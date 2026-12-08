@@ -675,6 +675,42 @@ input:focus {
   font-size: 1.6rem;
 }
 
+.chat {
+  margin-top: 1.25rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--border);
+}
+
+.chat-messages {
+  height: 10rem;
+  margin-bottom: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: #0e1125;
+  overflow-y: auto;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.chat-messages div {
+  margin-bottom: 0.35rem;
+  overflow-wrap: anywhere;
+}
+
+.chat-messages strong {
+  color: var(--primary-bright);
+}
+
+.chat-messages .you strong {
+  color: var(--success);
+}
+
+.chat-form {
+  display: flex;
+  gap: 0.6rem;
+}
+
 @media (max-width: 850px) {
   .search-fields,
   .modal .search-fields,
