@@ -405,15 +405,20 @@ function startRace(songTitle, artist) {
   fetch("/api/lyrics?" + params.toString()).then(response => {
     return response.json().then(data => {
       if (response.status === 200) {
-        return findYouTubeVideo(songTitle, artist).then(videoId => {
-          message.textContent = "";
-          socket.send(JSON.stringify({
-            type: "start",
-            track: songTitle,
-            artist: artist,
-            videoId: videoId,
-            playbackSpeed: playbackSpeeds[playbackSpeedIndex]
-          }));
+        return fetch("/api/youtube?" + params.toString()).then(response => {
+          return response.json().then(video => {
+            if (!response.ok) {
+              throw new Error(video.error);
+            }
+            message.textContent = "";
+            socket.send(JSON.stringify({
+              type: "start",
+              track: songTitle,
+              artist: artist,
+              videoId: video.audioVideoId,
+              playbackSpeed: playbackSpeeds[playbackSpeedIndex]
+            }));
+          });
         });
       } else {
         message.textContent = data.error;
@@ -526,20 +531,19 @@ function destroyAudioPlayer() {
   }
 }
 
-function findYouTubeVideo(track, artist) {
-  let params = new URLSearchParams({track: track, artist: artist});
-  return fetch("/api/youtube?" + params.toString()).then(response => {
-    return response.json().then(data => {
-      if (!response.ok) {
-        throw new Error(data.error);
-      }
-      return data.audioVideoId;
-    });
-  });
-}
-
 function loadYouTubeVideo(track, artist, videoId) {
-  let video = videoId ? Promise.resolve(videoId) : findYouTubeVideo(track, artist);
+  let video = Promise.resolve(videoId);
+  if (!videoId) {
+    let params = new URLSearchParams({track: track, artist: artist});
+    video = fetch("/api/youtube?" + params.toString()).then(response => {
+      return response.json().then(data => {
+        if (!response.ok) {
+          throw new Error(data.error);
+        }
+        return data.audioVideoId;
+      });
+    });
+  }
 
   video.then(id => {
     destroyAudioPlayer();
