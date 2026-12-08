@@ -285,6 +285,13 @@ input:focus {
   font-size: 0.88rem;
 }
 
+.race-winner {
+  margin: 0.65rem 0;
+  color: var(--success);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
 .mode-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

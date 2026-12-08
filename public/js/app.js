@@ -197,6 +197,7 @@ function showResults() {
     document.getElementById("results-next").textContent = "Back to lobby";
   } else {
     document.getElementById("results-next").textContent = "Choose another song";
+    document.getElementById("results-winner").hidden = true;
   }
 
   openDialog("results-dialog");
@@ -361,7 +362,7 @@ function stopSong() {
   unlockPlaybackSpeed();
 }
 
-function loadSong(songTitle, artist, messageId) {
+function loadSong(songTitle, artist, messageId, videoId) {
   let message = document.getElementById(messageId);
 
   if (songTitle.trim() === "") {
@@ -379,7 +380,7 @@ function loadSong(songTitle, artist, messageId) {
       if (response.status === 200) {
         let showSongOnLeaderboard = leaderboardSong === "" || leaderboardSong.toLowerCase() === previousTrack.trim().toLowerCase();
         message.textContent = "";
-        loadYouTubeVideo(track, artist);
+        loadYouTubeVideo(track, artist, videoId);
         displayLyrics(data);
         if (showSongOnLeaderboard) {
           document.getElementById("leaderboard-track").value = songTitle.trim();
@@ -404,19 +405,27 @@ function startRace(songTitle, artist) {
   fetch("/api/lyrics?" + params.toString()).then(response => {
     return response.json().then(data => {
       if (response.status === 200) {
-        message.textContent = "";
-        socket.send(JSON.stringify({
-          type: "start",
-          track: songTitle,
-          artist: artist,
-          playbackSpeed: playbackSpeeds[playbackSpeedIndex]
-        }));
+        return fetch("/api/youtube?" + params.toString()).then(response => {
+          return response.json().then(video => {
+            if (!response.ok) {
+              throw new Error(video.error);
+            }
+            message.textContent = "";
+            socket.send(JSON.stringify({
+              type: "start",
+              track: songTitle,
+              artist: artist,
+              videoId: video.audioVideoId,
+              playbackSpeed: playbackSpeeds[playbackSpeedIndex]
+            }));
+          });
+        });
       } else {
         message.textContent = data.error;
       }
     });
   }).catch(error => {
-    message.textContent = "Could not load lyrics";
+    message.textContent = "Could not start the race.";
   });
 }
 
@@ -522,18 +531,24 @@ function destroyAudioPlayer() {
   }
 }
 
-function loadYouTubeVideo(track, artist) {
-  let params = new URLSearchParams({track: track, artist: artist});
-
-  fetch("/api/youtube?" + params.toString())
-    .then(response => {
+function loadYouTubeVideo(track, artist, videoId) {
+  let video = Promise.resolve(videoId);
+  if (!videoId) {
+    let params = new URLSearchParams({track: track, artist: artist});
+    video = fetch("/api/youtube?" + params.toString()).then(response => {
       return response.json().then(data => {
         if (!response.ok) {
           throw new Error(data.error);
         }
-        destroyAudioPlayer();
-        audioPlayer = new YT.Player("audio-player", {
-        videoId: data.audioVideoId,
+        return data.audioVideoId;
+      });
+    });
+  }
+
+  video.then(id => {
+    destroyAudioPlayer();
+    audioPlayer = new YT.Player("audio-player", {
+        videoId: id,
         playerVars: {
           autoplay: 0,
         },
@@ -569,7 +584,6 @@ function loadYouTubeVideo(track, artist) {
             }
           }
         }
-      });
     });
   }).catch(error => {
     console.error("Could not load YouTube videos:", error);
@@ -688,6 +702,18 @@ function renderRoom(room) {
 
   document.getElementById("lobby-code").textContent = room.code;
   document.getElementById("room-info").textContent = info;
+  let winners = room.winners;
+  let winnerText = "";
+  if (winners.length === 1) {
+    winnerText = "Winner: " + winners[0];
+  } else if (winners.length > 1) {
+    winnerText = "Tie: " + winners.join(", ");
+  }
+  for (let id of ["lobby-winner", "results-winner"]) {
+    let indicator = document.getElementById(id);
+    indicator.textContent = winnerText;
+    indicator.hidden = winnerText === "";
+  }
   document.getElementById("start-game").hidden = !(isHost && room.status !== "playing");
   document.getElementById("race-room").hidden = false;
 
@@ -755,7 +781,7 @@ function connect() {
         playbackSpeedIndex = speedIndex;
       }
       updatePlaybackSpeed();
-      loadSong(msg.track, msg.artist, "lobby-message");
+      loadSong(msg.track, msg.artist, "lobby-message", msg.videoId);
     } else if (msg.type === "chat") {
       addChatMessages(msg);
     } else if (msg.type === "error") {
