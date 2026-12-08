@@ -306,7 +306,8 @@ function sendRoom(room) {
         code: room.code,
         status: room.status,
         you: i,
-        players: players
+        players: players,
+        winners: room.winners || []
       }));
     }
   }
@@ -365,7 +366,13 @@ function startGame(ws, msg) {
     return;
   }
 
+  if (typeof msg.videoId !== "string" || msg.videoId.trim() === "") {
+    ws.send(JSON.stringify({type: "error", error: "Could not load the song audio."}));
+    return;
+  }
+
   room.status = "playing";
+  room.winners = [];
   for (let player of room.players) {
     player.progress = 0;
     player.wpm = 0;
@@ -379,6 +386,7 @@ function startGame(ws, msg) {
       type: "start",
       track: String(msg.track || "").substring(0, 100),
       artist: String(msg.artist || "").substring(0, 100),
+      videoId: msg.videoId,
       playbackSpeed: room.playbackSpeed
     }));
   }
@@ -411,6 +419,18 @@ function checkFinished(room) {
     }
   }
   room.status = "finished";
+  if (room.players.length >= 2) {
+    let bestScore = room.players[0].score;
+    room.winners = [];
+    for (let player of room.players) {
+      if (player.score > bestScore) {
+        bestScore = player.score;
+        room.winners = [player.name];
+      } else if (player.score === bestScore) {
+        room.winners.push(player.name);
+      }
+    }
+  }
 }
 
 function sendChat(ws, msg) {
