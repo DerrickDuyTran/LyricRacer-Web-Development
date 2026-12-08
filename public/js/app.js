@@ -526,25 +526,25 @@ function destroyAudioPlayer() {
   }
 }
 
-async function findYouTubeVideo(track, artist) {
+function findYouTubeVideo(track, artist) {
   let params = new URLSearchParams({track: track, artist: artist});
-  let response = await fetch("/api/youtube?" + params.toString());
-  let data = await response.json();
-  if (!response.ok) {
-    throw new Error(data.error);
-  }
-  return data.audioVideoId;
+  return fetch("/api/youtube?" + params.toString()).then(response => {
+    return response.json().then(data => {
+      if (!response.ok) {
+        throw new Error(data.error);
+      }
+      return data.audioVideoId;
+    });
+  });
 }
 
-async function loadYouTubeVideo(track, artist, videoId) {
-  try {
-    if (!videoId) {
-      videoId = await findYouTubeVideo(track, artist);
-    }
+function loadYouTubeVideo(track, artist, videoId) {
+  let video = videoId ? Promise.resolve(videoId) : findYouTubeVideo(track, artist);
 
+  video.then(id => {
     destroyAudioPlayer();
     audioPlayer = new YT.Player("audio-player", {
-        videoId: videoId,
+        videoId: id,
         playerVars: {
           autoplay: 0,
         },
@@ -581,10 +581,10 @@ async function loadYouTubeVideo(track, artist, videoId) {
           }
         }
     });
-  } catch (error) {
+  }).catch(error => {
     console.error("Could not load YouTube videos:", error);
     document.getElementById("race-message").textContent = "Could not load the song audio.";
-  }
+  });
 }
 
 function lockPlaybackSpeed() {
