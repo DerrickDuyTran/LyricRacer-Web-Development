@@ -481,10 +481,21 @@ input:focus {
   background: rgba(255, 113, 141, 0.13);
 }
 
+#current-lyric .expected {
+  border-radius: 0.25rem;
+  box-shadow: inset 0 -3px 0 var(--primary-bright);
+}
+
 #current-lyric.wrong .expected {
-  color: var(--danger);
-  background: rgba(255, 113, 141, 0.25);
-  border-radius: 0.2rem;
+  color: #ffffff;
+  background: var(--danger);
+  box-shadow: 0 0 0 2px var(--danger), 0 0 16px rgba(255, 113, 141, 0.6);
+  animation: wrong-letter-pop 300ms ease;
+}
+
+@keyframes wrong-letter-pop {
+  0%, 100% { transform: scale(1); }
+  40% { transform: scale(1.25); }
 }
 
 #typing-input.wrong {
@@ -503,7 +514,8 @@ input:focus {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #typing-input.wrong {
+  #typing-input.wrong,
+  #current-lyric.wrong .expected {
     animation: none;
   }
 }
