@@ -245,6 +245,8 @@ function renderTyping() {
 
     if (i < typed.length) {
       span.className = typed[i] === currentText[i] ? "correct" : "incorrect";
+    } else if (i === typed.length) {
+      span.className = "expected";
     }
 
     display.append(span);
@@ -952,10 +954,38 @@ typingInput.addEventListener("beforeinput", event => {
   }
 });
 
+let wrongLetterTimeoutId;
+
+function showWrongLetter() {
+  let elements = [typingInput, document.getElementById("current-lyric")];
+
+  for (let element of elements) {
+    element.classList.remove("wrong");
+    void element.offsetWidth;
+    element.classList.add("wrong");
+  }
+
+  clearTimeout(wrongLetterTimeoutId);
+  wrongLetterTimeoutId = setTimeout(() => {
+    for (let element of elements) {
+      element.classList.remove("wrong");
+    }
+  }, 400);
+
+  if (navigator.vibrate) {
+    navigator.vibrate(60);
+  }
+}
+
 typingInput.addEventListener("input", () => {
-  let typed = trackTyping(typingInput.value);
+  let attempted = typingInput.value;
+  let typed = trackTyping(attempted);
   typingInput.value = typed;
   renderTyping();
+
+  if (typed.length < attempted.length) {
+    showWrongLetter();
+  }
 });
 
 function updateButtons() {
